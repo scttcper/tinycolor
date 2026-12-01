@@ -103,6 +103,5 @@ export function mostReadable(
     return bestColor;
   }
 
-  args.includeFallbackColors = false;
-  return mostReadable(base, ['#fff', '#000'], args);
+  return mostReadable(base, ['#fff', '#000'], { ...args, includeFallbackColors: false });
 }

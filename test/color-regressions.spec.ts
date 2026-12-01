@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { TinyColor } from '../src/public_api.js';
+import { mostReadable, TinyColor } from '../src/public_api.js';
 
 it('parses CSS hue angles and exponents', () => {
   expect(new TinyColor('hsl(5e-1turn 100% 50%)').toHexString()).toBe('#00ffff');
@@ -49,4 +49,11 @@ it.each([
 
 it('keeps HSL ratio precision when applying a modification', () => {
   expect(new TinyColor('#123457').greyscale().toHexString()).toBe('#353535');
+});
+
+it('does not change the arguments passed to mostReadable', () => {
+  const args = { includeFallbackColors: true };
+  expect(mostReadable('#000', ['#111', '#222'], args)!.toHexString()).toBe('#ffffff');
+  expect(mostReadable('#000', ['#111', '#222'], args)!.toHexString()).toBe('#ffffff');
+  expect(args).toEqual({ includeFallbackColors: true });
 });

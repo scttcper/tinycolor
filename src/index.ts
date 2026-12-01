@@ -648,7 +648,7 @@ export class TinyColor {
     const modification = 1 / results;
 
     while (results--) {
-      res.push(new TinyColor({ h, s, v }));
+      res.push(new TinyColor({ h, s, v, a: hsv.a }));
       v = (v + modification) % 1;
     }
 
@@ -660,8 +660,8 @@ export class TinyColor {
     const { h } = hsl;
     return [
       this,
-      new TinyColor({ h: (h + 72) % 360, s: hsl.s, l: hsl.l }),
-      new TinyColor({ h: (h + 216) % 360, s: hsl.s, l: hsl.l }),
+      new TinyColor({ h: (h + 72) % 360, s: hsl.s, l: hsl.l, a: hsl.a }),
+      new TinyColor({ h: (h + 216) % 360, s: hsl.s, l: hsl.l, a: hsl.a }),
     ];
   }
 
@@ -706,7 +706,7 @@ export class TinyColor {
     const result: TinyColor[] = [this];
     const increment = 360 / n;
     for (let i = 1; i < n; i++) {
-      result.push(new TinyColor({ h: (h + i * increment) % 360, s: hsl.s, l: hsl.l }));
+      result.push(new TinyColor({ h: (h + i * increment) % 360, s: hsl.s, l: hsl.l, a: hsl.a }));
     }
 
     return result;

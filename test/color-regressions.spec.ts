@@ -50,3 +50,11 @@ it.each([
 it('keeps HSL ratio precision when applying a modification', () => {
   expect(new TinyColor('#123457').greyscale().toHexString()).toBe('#353535');
 });
+
+it.each(['monochromatic', 'splitcomplement', 'triad', 'tetrad'] as const)(
+  '%s keeps the alpha of the color',
+  method => {
+    const palette = new TinyColor('rgba(255, 0, 0, 0.5)')[method]();
+    expect(palette.map(color => color.getAlpha())).toEqual(palette.map(() => 0.5));
+  },
+);

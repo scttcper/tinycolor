@@ -1,7 +1,7 @@
 import { cmykToRgb, hslToRgb, hsvToRgb, oklchToRgb, rgbToRgb } from './conversion.js';
 import { names } from './css-color-names.js';
 import { CMYK, HSL, HSLA, HSV, HSVA, Numberify, OKLCH, OKLCHA, RGB, RGBA } from './interfaces.js';
-import { boundAlpha, clamp01, convertToPercentageNumber } from './util.js';
+import { boundAlpha, clamp01, convertToPercentageNumber, CSS_NUMBER, CSS_UNIT } from './util.js';
 
 /**
  * Given a string or object, convert that input to RGB
@@ -76,14 +76,17 @@ export function inputToRGB(
         format = 'oklch';
       }
     } else if (
-      isValidCSSUnit(color.c) &&
-      isValidCSSUnit(color.m) &&
-      isValidCSSUnit(color.y) &&
-      isValidCSSUnit(color.k)
+      color.c !== undefined &&
+      color.m !== undefined &&
+      color.y !== undefined &&
+      color.k !== undefined
     ) {
-      rgb = cmykToRgb(color.c, color.m, color.y, color.k);
-      ok = true;
-      format = 'cmyk';
+      const converted = cmykToRgb(color.c, color.m, color.y, color.k);
+      if (Number.isFinite(converted.r + converted.g + converted.b)) {
+        rgb = converted;
+        ok = true;
+        format = 'cmyk';
+      }
     }
 
     if (Object.prototype.hasOwnProperty.call(color, 'a')) {
@@ -151,8 +154,6 @@ function withUnit(n: number, unit: string, percent: number, angle: boolean): num
   }
 }
 
-const CSS_NUMBER = '[+-]?(?:\\d*\\.\\d+|\\d+)(?:e[+-]?\\d+)?';
-const CSS_UNIT = `${CSS_NUMBER}%?`;
 const ANGLE_UNITS = 'deg|grad|rad|turn';
 const CSS_HUE = `${CSS_NUMBER}(?:%|${ANGLE_UNITS})?`;
 const HUE_ANGLE = new RegExp(`^(${CSS_NUMBER})(${ANGLE_UNITS})$`);

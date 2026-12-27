@@ -32,6 +32,12 @@ describe('CMYK', () => {
     expect(translucent.toRgb()).toEqual({ r: 103, g: 138, b: 10, a: 0.5 });
   });
 
+  it.each(['0px', 'oops0', '10%%', '1e'])('should reject invalid CMYK object channel %s', c => {
+    const color = new TinyColor({ c, m: 100, y: 100, k: 0 });
+    expect(color.isValid).toBe(false);
+    expect(color.toHexString()).toBe('#000000');
+  });
+
   it('should compare percentage CMYK colors accurately', () => {
     expect(new TinyColor('cmyk(0%, 100%, 100%, 0%)').equals('red')).toBe(true);
     expect(new TinyColor('cmyk(0%, 100%, 100%, 0%)').equals('cmyk(0, 100, 100, 0)')).toBe(true);

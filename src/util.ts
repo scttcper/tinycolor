@@ -1,3 +1,6 @@
+export const CSS_NUMBER = '[+-]?(?:\\d*\\.\\d+|\\d+)(?:e[+-]?\\d+)?';
+export const CSS_UNIT = `${CSS_NUMBER}%?`;
+
 /**
  * Take input from [0, n] and return it as [0, 1]
  * @hidden

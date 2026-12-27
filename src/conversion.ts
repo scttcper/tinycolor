@@ -1,5 +1,5 @@
 import { HSL, HSV, Numberify, OKLCH, RGB } from './interfaces.js';
-import { bound01, clamp01, isNumericChannel, pad2, removeNoise } from './util.js';
+import { bound01, clamp01, isValidCSSUnit, pad2, removeNoise } from './util.js';
 
 // `rgbToHsl`, `rgbToHsv`, `hslToRgb`, `hsvToRgb` modified from:
 // <https://gist.github.com/mjackson/5311256>
@@ -283,10 +283,7 @@ function cmykChannel(n: number | string): number {
   if (typeof n === 'number') {
     return clamp01(n / 100);
   }
-  if (typeof n !== 'string' || !isNumericChannel(n)) {
-    return NaN;
-  }
-  return clamp01(parseFloat(n) / 100);
+  return isValidCSSUnit(n) ? clamp01(parseFloat(n) / 100) : NaN;
 }
 
 /**

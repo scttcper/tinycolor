@@ -12,6 +12,7 @@ import {
 
 it('parses CSS hue angles and exponents', () => {
   expect(new TinyColor('hsl(5e-1turn 100% 50%)').toHexString()).toBe('#00ffff');
+  expect(new TinyColor({ l: 0.7, c: 0.1, h: '10.deg' }).toOklch().h).toBe(10);
   expect(new TinyColor('rgb(0 0 0 / 1e-7)').getAlpha()).toBe(1e-7);
   expect(new TinyColor('rgb(0 0 0 / 1e+)').isValid).toBe(false);
 });
@@ -100,12 +101,17 @@ const formats = [
 ];
 
 for (const { name, base, convert, numeric } of formats) {
-  const keys = [...(name === 'oklch' ? 'lch' : name)];
+  const keys = Object.keys(numeric(base));
   const tokens = base.map((p, i) =>
     name === 'oklch' && keys[i] === 'h' ? degrees(p) + 'deg' : p + '%',
   );
-  const object = (parts: string[]) => Object.fromEntries(keys.map((key, i) => [key, parts[i]]));
   const text = (parts: string[]) => `${name}(${parts.join(' ')})`;
+
+  function inputs(i: number, token: string) {
+    const parts = [...tokens];
+    parts[i] = token;
+    return [text(parts), Object.fromEntries(keys.map((key, j) => [key, parts[j]]))];
+  }
 
   describe(name, () => {
     for (const [i, key] of keys.entries()) {
@@ -117,11 +123,8 @@ for (const { name, base, convert, numeric } of formats) {
             name === 'oklch' && key === 'h'
               ? [degrees(p) + 'deg', p / 100 + 'turn']
               : [p + '%', p.toExponential() + '%'];
-          const inputs = variants.flatMap(token => {
-            const parts = tokens.map((value, j) => (i === j ? token : value));
-            return [text(parts), object(parts)];
-          });
-          for (const input of [...inputs, numeric(values)]) {
+          const cases = variants.flatMap(token => inputs(i, token));
+          for (const input of [...cases, numeric(values)]) {
             const actual = inputToRGB(input);
             const message = JSON.stringify(input);
             expect(actual.ok, message).toBe(true);
@@ -136,8 +139,7 @@ for (const { name, base, convert, numeric } of formats) {
 
       it(`rejects malformed ${key} values in strings and objects`, () => {
         for (const bad of ['oops1', '10px', '1e+', '1%%', '1.2.3']) {
-          const parts = tokens.map((value, j) => (i === j ? bad : value));
-          for (const input of [text(parts), object(parts)]) {
+          for (const input of inputs(i, bad)) {
             expect(inputToRGB(input).ok, JSON.stringify(input)).toBe(false);
           }
         }

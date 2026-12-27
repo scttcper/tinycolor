@@ -1,7 +1,15 @@
 import { cmykToRgb, hslToRgb, hsvToRgb, oklchToRgb, rgbToRgb } from './conversion.js';
 import { names } from './css-color-names.js';
 import { CMYK, HSL, HSLA, HSV, HSVA, Numberify, OKLCH, OKLCHA, RGB, RGBA } from './interfaces.js';
-import { boundAlpha, clamp01, convertToPercentageNumber, isNumericChannel } from './util.js';
+import {
+  boundAlpha,
+  clamp01,
+  convertToPercentageNumber,
+  CSS_NUMBER,
+  isValidCSSUnit,
+} from './util.js';
+
+export { isValidCSSUnit };
 
 /**
  * Given a string or object, convert that input to RGB
@@ -47,28 +55,29 @@ export function inputToRGB(
   }
 
   if (typeof color === 'object') {
+    const hue = hueInDegrees(color.h);
     if (isValidCSSUnit(color.r) && isValidCSSUnit(color.g) && isValidCSSUnit(color.b)) {
       rgb = rgbToRgb(color.r, color.g, color.b);
       ok = true;
       // Numbers never end in %, and formatting fractional ones as strings is slow
       const { r } = color;
       format = typeof r !== 'number' && String(r).endsWith('%') ? 'prgb' : 'rgb';
-    } else if (isValidHue(color.h) && isValidCSSUnit(color.s) && isValidCSSUnit(color.v)) {
+    } else if (isValidCSSUnit(hue) && isValidCSSUnit(color.s) && isValidCSSUnit(color.v)) {
       const s = convertToPercentageNumber(color.s);
       const v = convertToPercentageNumber(color.v);
-      rgb = hsvToRgb(hueInDegrees(color.h), s, v);
+      rgb = hsvToRgb(hue, s, v);
       ok = true;
       format = 'hsv';
-    } else if (isValidHue(color.h) && isValidCSSUnit(color.s) && isValidCSSUnit(color.l)) {
+    } else if (isValidCSSUnit(hue) && isValidCSSUnit(color.s) && isValidCSSUnit(color.l)) {
       const s = convertToPercentageNumber(color.s);
       const l = convertToPercentageNumber(color.l);
-      rgb = hslToRgb(hueInDegrees(color.h), s, l);
+      rgb = hslToRgb(hue, s, l);
       ok = true;
       format = 'hsl';
-    } else if (isValidCSSUnit(color.l) && isValidCSSUnit(color.c) && isValidHue(color.h)) {
+    } else if (isValidCSSUnit(color.l) && isValidCSSUnit(color.c) && isValidCSSUnit(hue)) {
       const l = oklchLightness(color.l);
       const c = oklchChroma(color.c);
-      const h = oklchHue(color.h);
+      const h = oklchHue(hue);
       if (Number.isFinite(l + c + h)) {
         oklch = { l, c, h };
         rgb = oklchToRgb(l, c, h);
@@ -76,17 +85,14 @@ export function inputToRGB(
         format = 'oklch';
       }
     } else if (
-      color.c !== undefined &&
-      color.m !== undefined &&
-      color.y !== undefined &&
-      color.k !== undefined
+      isValidCSSUnit(color.c) &&
+      isValidCSSUnit(color.m) &&
+      isValidCSSUnit(color.y) &&
+      isValidCSSUnit(color.k)
     ) {
-      const converted = cmykToRgb(color.c, color.m, color.y, color.k);
-      if (Number.isFinite(converted.r + converted.g + converted.b)) {
-        rgb = converted;
-        ok = true;
-        format = 'cmyk';
-      }
+      rgb = cmykToRgb(color.c, color.m, color.y, color.k);
+      ok = true;
+      format = 'cmyk';
     }
 
     if (Object.prototype.hasOwnProperty.call(color, 'a')) {
@@ -128,9 +134,7 @@ function oklchHue(value: number | string): number {
 
 /** Parse a CSS number like `.5` or `1e-3`, a percentage of `percent`, or an angle in degrees */
 function cssNumber(value: string, percent: number, angle: boolean): number {
-  const match = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)([a-z%]*)$/.exec(
-    value.trim().toLowerCase(),
-  );
+  const match = NUMBER_WITH_UNIT.exec(value.trim().toLowerCase());
   return match ? withUnit(Number(match[1]), match[2], percent, angle) : NaN;
 }
 
@@ -154,7 +158,7 @@ function withUnit(n: number, unit: string, percent: number, angle: boolean): num
   }
 }
 
-const CSS_NUMBER = '[+-]?(?:\\d*\\.\\d+|\\d+)(?:e[+-]?\\d+)?';
+const NUMBER_WITH_UNIT = new RegExp(`^(${CSS_NUMBER})([a-z%]*)$`);
 const CSS_UNIT = `${CSS_NUMBER}%?`;
 const ANGLE_UNITS = 'deg|grad|rad|turn';
 const CSS_HUE = `${CSS_NUMBER}(?:%|${ANGLE_UNITS})?`;
@@ -346,22 +350,4 @@ function hexDigit(color: string, index: number): number {
   }
 
   return NaN;
-}
-
-/**
- * Check to see if it looks like a CSS unit
- * (see `matchers` above for definition).
- */
-export function isValidCSSUnit(color: string | number): boolean {
-  if (typeof color === 'number') {
-    return !Number.isNaN(color);
-  }
-
-  return typeof color === 'string' && isNumericChannel(color);
-}
-
-function isValidHue(hue: number | string): boolean {
-  return (
-    isValidCSSUnit(hue) || (typeof hue === 'string' && HUE_ANGLE.test(hue.trim().toLowerCase()))
-  );
 }

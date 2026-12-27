@@ -119,11 +119,14 @@ color.toHexString(); // "#00c300"
 
 ### CMYK
 
+Each channel accepts a number or percentage and is clamped to 0–100. For example, `1` and `1%` both mean one percent.
+
 ```ts
 new TinyColor('cmyk(0, 25, 20, 0)');
 new TinyColor('cmyk(0, 100, 100, 0)');
-new TinyColor('cmyk 100 0 100 0)');
-new TinyColor({c: 0, m: 25, y: 25, k: 0});
+new TinyColor('cmyk 100 0 100 0');
+new TinyColor('cmyk(0%, 100%, 100%, 0%)');
+new TinyColor({ c: 0, m: '25%', y: '25%', k: 0 });
 ```
 
 ### Named

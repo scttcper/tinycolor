@@ -1,9 +1,21 @@
-import Color from 'colorjs.io';
+import {
+  ColorSpace,
+  type ColorTypes,
+  inGamut,
+  OKLCH,
+  parse,
+  serialize,
+  sRGB,
+  to,
+  toGamut,
+} from 'colorjs.io/fn';
 import { describe, expect, it } from 'vitest';
 
 import { inputToRGB, oklchToRgb, rgbToOklch, TinyColor } from '../src/public_api.js';
 
-// OKLCH is compared against Color.js, from the editors of the CSS Color 4 spec
+// Register only the spaces used here. Color.js searches registered formats for each CSS string.
+ColorSpace.register(sRGB);
+ColorSpace.register(OKLCH);
 
 /** Every 15th value of each sRGB channel */
 function srgbColors(): Array<[number, number, number]> {
@@ -33,13 +45,13 @@ function oklchColors(): Array<[number, number, number]> {
   return colors;
 }
 
-/** Color.js gamut mapped into sRGB with the CSS Color 4 algorithm. toGamut() changes the color, so clone it. */
-function colorjsSrgb(color: Color): Color {
-  return color.clone().toGamut({ space: 'srgb', method: 'css' }).to('srgb');
+/** Color.js gamut mapped into sRGB with the CSS Color 4 algorithm. toGamut() mutates its input. */
+function colorjsSrgb(color: ColorTypes) {
+  return to(toGamut(color, { space: sRGB, method: 'css' }), sRGB);
 }
 
-function colorjsHex(color: Color): string {
-  return colorjsSrgb(color).toString({ format: 'hex', collapse: false });
+function colorjsHex(input: string): string {
+  return serialize(colorjsSrgb(input), { format: 'hex', collapse: false });
 }
 
 function hueDifference(a: number, b: number): number {
@@ -52,7 +64,7 @@ describe('OKLCH', () => {
     const failures: string[] = [];
     for (const [r, g, b] of srgbColors()) {
       const ours = new TinyColor({ r, g, b }).toOklch();
-      const [l, c, h] = new Color('srgb', [r / 255, g / 255, b / 255]).to('oklch').coords;
+      const [l, c, h] = to({ space: sRGB, coords: [r / 255, g / 255, b / 255] }, OKLCH).coords;
       // Color.js keeps floating point noise as the chroma of grays, tinycolor rounds it to 0
       const matches =
         Math.abs(ours.l - (l ?? 0)) < 1e-12 &&
@@ -71,21 +83,24 @@ describe('OKLCH', () => {
     const failures: string[] = [];
     let outsideSrgb = 0;
     for (const [l, c, h] of oklchColors()) {
-      const color = new Color('oklch', [l, c, h]);
-      if (!color.inGamut('srgb')) {
+      const color: ColorTypes = { space: OKLCH, coords: [l, c, h], alpha: 1 };
+      if (!inGamut(color, sRGB)) {
         outsideSrgb++;
       }
 
       // Color.js can leave tiny out of range values, tinycolor clips them
-      const expected = colorjsSrgb(color).coords.map(v => Math.min(1, Math.max(0, v!)) * 255);
+      const mapped = colorjsSrgb(color);
+      const expected = mapped.coords.map(v => Math.min(1, Math.max(0, v!)) * 255);
       const ours = oklchToRgb(l, c, h);
       const channels = [ours.r, ours.g, ours.b];
       if (channels.some((channel, i) => Math.abs(channel - expected[i]) > 1e-9)) {
         failures.push(`oklch(${l} ${c} ${h}) ${channels} ${expected}`);
       }
 
-      if (new TinyColor({ l, c, h }).toHexString() !== colorjsHex(color)) {
-        failures.push(`oklch(${l} ${c} ${h}) ${new TinyColor({ l, c, h }).toHexString()}`);
+      const hex = new TinyColor({ l, c, h }).toHexString();
+      const expectedHex = serialize(mapped, { format: 'hex', collapse: false });
+      if (hex !== expectedHex) {
+        failures.push(`oklch(${l} ${c} ${h}) ${hex} ${expectedHex}`);
       }
     }
 
@@ -122,10 +137,10 @@ describe('OKLCH', () => {
     'oklch(84.1% 0.238 128.85)',
   ])('should parse %s like Color.js', input => {
     const color = new TinyColor(input);
-    const expected = new Color(input);
+    const expected = parse(input);
     expect(color.isValid).toBe(true);
     expect(color.format).toBe('oklch');
-    expect(color.toHexShortString()).toBe(colorjsHex(expected));
+    expect(color.toHexShortString()).toBe(colorjsHex(input));
 
     // Color.js keeps values as written. CSS clamps lightness and chroma, and `none` is 0.
     const [l, c, h] = expected.coords;
@@ -140,21 +155,21 @@ describe('OKLCH', () => {
     const failures: string[] = [];
     for (const [r, g, b] of srgbColors()) {
       const color = new TinyColor({ r, g, b });
-      if (colorjsHex(new Color(color.toOklchString())) !== color.toHexString()) {
+      if (colorjsHex(color.toOklchString()) !== color.toHexString()) {
         failures.push(`${color.toHexString()} ${color.toOklchString()}`);
       }
     }
 
     expect(failures).toEqual([]);
     const transparent = new TinyColor('#3498db80');
-    expect(colorjsHex(new Color(transparent.toOklchString()))).toBe('#3498db80');
+    expect(colorjsHex(transparent.toOklchString())).toBe('#3498db80');
   });
 
   it.each(['oklch()', 'oklch(70% 0.1)', 'oklch(70% 0.1 90 0.5 1)', 'oklch(70% 0.1 90%)'])(
     'should reject %s like Color.js',
     input => {
       expect(new TinyColor(input).isValid).toBe(false);
-      expect(() => new Color(input)).toThrow();
+      expect(() => parse(input)).toThrow();
     },
   );
 
@@ -240,7 +255,7 @@ describe('OKLCH', () => {
     expect(new TinyColor(color.toOklch()).toOklchString()).toBe('oklch(70% 0.3 145)');
 
     // sRGB output and modifications use the gamut mapped color
-    expect(color.toHexString()).toBe(colorjsHex(new Color('oklch(70% 0.3 145)')));
+    expect(color.toHexString()).toBe(colorjsHex('oklch(70% 0.3 145)'));
     expect(color.spin(0).toHexString()).toBe(color.toHexString());
 
     color.setAlpha(0.5);

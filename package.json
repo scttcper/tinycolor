@@ -41,21 +41,21 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@rollup/plugin-terser": "1.0.2",
-    "@types/node": "24.19.2",
+    "@rollup/plugin-terser": "1.1.0",
+    "@types/node": "24.19.5",
     "colorjs.io": "0.7.1",
     "del-cli": "8.0.1",
-    "eslint": "10.13.0",
-    "eslint-config-prettier": "10.1.8",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-simple-import-sort": "14.0.0",
-    "globals": "17.13.0",
-    "prettier": "3.9.10",
-    "rollup": "4.65.1",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "rollup": "5.2.1",
     "typedoc": "0.28.20",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.1",
-    "vitest": "5.0.5"
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
   },
   "release": {
     "branches": [
@@ -65,5 +65,5 @@
   "engines": {
     "node": ">=14"
   },
-  "packageManager": "pnpm@12.15.0"
+  "packageManager": "pnpm@12.31.0"
 }

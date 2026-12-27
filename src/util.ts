@@ -9,11 +9,14 @@ export function bound01(n: any, max: number): number {
 
   const isPercent = isPercentage(n);
   const value = typeof n === 'number' ? n : parseFloat(n);
-  n = max === 360 ? value : Math.min(max, Math.max(0, value));
-
-  // Automatically convert percentage into number
   if (isPercent) {
-    n = Math.trunc(n * max) / 100;
+    // Normalize before clamping. Hue wraps instead of clamping at 100%.
+    if (max !== 360) {
+      return clamp01(value / 100);
+    }
+    n = (value / 100) * 360;
+  } else {
+    n = max === 360 ? value : Math.min(max, Math.max(0, value));
   }
 
   // Handle floating point rounding errors
@@ -116,4 +119,9 @@ export function removeNoise(n: number): number {
  */
 export function pad2(c: string): string {
   return c.length === 1 ? '0' + c : String(c);
+}
+
+/** Object channels also accept a trailing decimal point, e.g. "10.". */
+export function isNumericChannel(value: string): boolean {
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?%?$/i.test(value.trim());
 }

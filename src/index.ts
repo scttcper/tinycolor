@@ -417,7 +417,7 @@ export class TinyColor {
       !formatSet &&
       hasAlpha &&
       typeof format === 'string' &&
-      (format.startsWith('hex') || format === 'name');
+      (format.startsWith('hex') || format === 'name' || format === 'cmyk');
 
     if (needsAlphaFormat) {
       // Special case for "transparent", all other non-alpha formats
@@ -723,7 +723,11 @@ export class TinyColor {
      * This means we need to compare CMYK to CMYK to ensure accuracy of the equals function.
      */
     if (this.format === 'cmyk' || comparedColor.format === 'cmyk') {
-      return this.toCmykString() === comparedColor.toCmykString();
+      return (
+        this.roundA === comparedColor.roundA &&
+        (this.a === 1) === (comparedColor.a === 1) &&
+        this.toCmykString() === comparedColor.toCmykString()
+      );
     }
 
     return this.toRgbString() === comparedColor.toRgbString();

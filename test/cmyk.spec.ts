@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cmykToRgb, TinyColor } from '../src/public_api.js';
+import { cmykToRgb, inputToRGB, TinyColor } from '../src/public_api.js';
 
 describe('CMYK', () => {
   it.each([
@@ -32,10 +32,23 @@ describe('CMYK', () => {
     expect(translucent.toRgb()).toEqual({ r: 103, g: 138, b: 10, a: 0.5 });
   });
 
-  it.each(['0px', 'oops0', '10%%', '1e'])('should reject invalid CMYK object channel %s', c => {
-    const color = new TinyColor({ c, m: 100, y: 100, k: 0 });
-    expect(color.isValid).toBe(false);
-    expect(color.toHexString()).toBe('#000000');
+  it('should preserve object channels with a trailing decimal point', () => {
+    const color = new TinyColor({ c: '10.', m: '0', y: '0', k: '0' });
+    expect(color.isValid).toBe(true);
+    expect(color.toHexString()).toBe('#e6ffff');
+  });
+
+  it.each([
+    { c: '0px' },
+    { m: 'oops0' },
+    { y: '10%%' },
+    { k: '1e' },
+    { c: NaN },
+    { m: null },
+    { y: '0px', k: 100 },
+  ])('should reject invalid CMYK object channels %j', channels => {
+    const color = inputToRGB({ c: 0, m: 100, y: 100, k: 0, ...channels });
+    expect(color).toMatchObject({ ok: false, r: 0, g: 0, b: 0 });
   });
 
   it('should compare percentage CMYK colors accurately', () => {
@@ -52,7 +65,8 @@ describe('CMYK', () => {
   it('should clamp out-of-range CMYK channels without sign inversion or NaN', () => {
     expect(new TinyColor('cmyk(200, 200, 200, 200)').toHexString()).toBe('#000000');
     expect(new TinyColor('cmyk(150%, 0%, 0%, 150%)').toHexString()).toBe('#000000');
-    expect(new TinyColor('cmyk(-50%, 0%, 0%, 0%)').toHexString()).toBe('#ffffff');
+    expect(new TinyColor('cmyk(-50%, 0%, 0%, 50%)').toHexString()).toBe('#808080');
+    expect(cmykToRgb(-50, 150, 50, -10)).toEqual({ r: 255, g: 0, b: 127.5 });
     expect(new TinyColor({ c: Infinity, m: 0, y: 0, k: 100 }).toHexString()).toBe('#000000');
   });
 

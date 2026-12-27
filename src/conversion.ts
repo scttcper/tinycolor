@@ -1,5 +1,5 @@
 import { HSL, HSV, Numberify, OKLCH, RGB } from './interfaces.js';
-import { bound01, clamp01, CSS_UNIT, pad2, removeNoise } from './util.js';
+import { bound01, clamp01, pad2, removeNoise } from './util.js';
 
 // `rgbToHsl`, `rgbToHsv`, `hslToRgb`, `hsvToRgb` modified from:
 // <https://gist.github.com/mjackson/5311256>
@@ -279,18 +279,20 @@ export function rgbaToArgbHex(r: number, g: number, b: number, a: number): strin
   return aHex + rHex + gHex + bHex;
 }
 
-const CMYK_CHANNEL = new RegExp(`^${CSS_UNIT}$`, 'i');
-
 function cmykChannel(n: number | string): number {
   if (typeof n === 'number') {
     return clamp01(n / 100);
   }
-  return typeof n === 'string' && CMYK_CHANNEL.test(n.trim()) ? clamp01(parseFloat(n) / 100) : NaN;
+  // Object channels also accept a trailing decimal point, e.g. "10.".
+  if (typeof n !== 'string' || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?%?$/i.test(n.trim())) {
+    return NaN;
+  }
+  return clamp01(parseFloat(n) / 100);
 }
 
 /**
  * Converts CMYK to RGB
- * Assumes c, m, y, k are in the set [0, 100] (or 0%-100%)
+ * Each channel is a number or percentage clamped to the range 0–100.
  */
 export function cmykToRgb(
   c: number | string,

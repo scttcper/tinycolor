@@ -42,7 +42,7 @@ export function random(options: RandomOptions | RandomCountOptions = {}): TinyCo
       // incremement the seed. Otherwise we'd just
       // generate the same color each time...
       (options as RandomCountOptions).count = null;
-      if (options.seed) {
+      if (options.seed !== undefined) {
         options.seed += 1;
       }
 
@@ -159,7 +159,8 @@ function getMinimumBrightness(H: number, S: number): number {
 
 function getHueRange(colorInput?: number | string): [number, number] {
   const num = parseInt(colorInput as string, 10);
-  if (!Number.isNaN(num) && num < 360 && num > 0) {
+  // Strings like '0f0' and '360' can be hex colors without a leading #.
+  if (colorInput === 0 || colorInput === 360 || (num > 0 && num < 360)) {
     return [num, num];
   }
 

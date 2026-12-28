@@ -417,7 +417,7 @@ export class TinyColor {
       !formatSet &&
       hasAlpha &&
       typeof format === 'string' &&
-      (format.startsWith('hex') || format === 'name');
+      (format.startsWith('hex') || format === 'name' || format === 'cmyk');
 
     if (needsAlphaFormat) {
       // Special case for "transparent", all other non-alpha formats
@@ -641,14 +641,13 @@ export class TinyColor {
     }
 
     const hsv = this.toHsv();
-    const { h } = hsv;
-    const { s } = hsv;
+    const { h, s, a } = hsv;
     let { v } = hsv;
     const res: TinyColor[] = [];
     const modification = 1 / results;
 
     while (results--) {
-      res.push(new TinyColor({ h, s, v, a: hsv.a }));
+      res.push(new TinyColor({ h, s, v, a }));
       v = (v + modification) % 1;
     }
 
@@ -656,12 +655,11 @@ export class TinyColor {
   }
 
   splitcomplement(): TinyColor[] {
-    const hsl = this.toHsl();
-    const { h } = hsl;
+    const { h, s, l, a } = this.toHsl();
     return [
       this,
-      new TinyColor({ h: (h + 72) % 360, s: hsl.s, l: hsl.l, a: hsl.a }),
-      new TinyColor({ h: (h + 216) % 360, s: hsl.s, l: hsl.l, a: hsl.a }),
+      new TinyColor({ h: (h + 72) % 360, s, l, a }),
+      new TinyColor({ h: (h + 216) % 360, s, l, a }),
     ];
   }
 
@@ -700,13 +698,12 @@ export class TinyColor {
    * monad, dyad, triad, tetrad, pentad, hexad, heptad, octad, etc...
    */
   polyad(n: number): TinyColor[] {
-    const hsl = this.toHsl();
-    const { h } = hsl;
+    const { h, s, l, a } = this.toHsl();
 
     const result: TinyColor[] = [this];
     const increment = 360 / n;
     for (let i = 1; i < n; i++) {
-      result.push(new TinyColor({ h: (h + i * increment) % 360, s: hsl.s, l: hsl.l, a: hsl.a }));
+      result.push(new TinyColor({ h: (h + i * increment) % 360, s, l, a }));
     }
 
     return result;
@@ -723,7 +720,11 @@ export class TinyColor {
      * This means we need to compare CMYK to CMYK to ensure accuracy of the equals function.
      */
     if (this.format === 'cmyk' || comparedColor.format === 'cmyk') {
-      return this.toCmykString() === comparedColor.toCmykString();
+      return (
+        this.roundA === comparedColor.roundA &&
+        (this.a === 1) === (comparedColor.a === 1) &&
+        this.toCmykString() === comparedColor.toCmykString()
+      );
     }
 
     return this.toRgbString() === comparedColor.toRgbString();

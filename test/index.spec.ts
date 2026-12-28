@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  cmykToRgb,
   fromRatio,
+  inputToRGB,
   isReadable,
   legacyRandom,
   mostReadable,
@@ -281,10 +283,42 @@ describe('TinyColor', () => {
       'hsva(251, 89%, 92%, 0.5)',
     );
   });
-  it('should parse CMYK string', () => {
-    expect(new TinyColor('cmyk(25, 0, 93, 46)').format).toBe('cmyk');
-    expect(new TinyColor('cmyk(25, 0, 93, 46)').toRgbString()).toBe('rgb(103, 138, 10)');
-    expect(new TinyColor('cmyk(25, 0, 93, 46)').toHsvString()).toBe('hsv(76, 93%, 54%)');
+  it.each(['cmyk(25, 0, 93, 46)', 'cmyk(25%, 0%, 93%, 46%)'])('should parse %s', input => {
+    const color = new TinyColor(input);
+    expect(color.format).toBe('cmyk');
+    expect(color.toRgbString()).toBe('rgb(103, 138, 10)');
+    expect(color.toHsvString()).toBe('hsv(76, 93%, 54%)');
+    expect(color.toCmykString()).toBe('cmyk(25, 0, 93, 46)');
+  });
+  it.each([
+    ['cmyk 0 100% 100% 0', '#ff0000'],
+    ['cmyk(0, 1.0, 0, 0)', '#fffcff'],
+    ['cmyk(0, 1.0%, 0, 0)', '#fffcff'],
+    ['cmyk(200, 200, 200, 200)', '#000000'],
+    ['cmyk(-50%, 0%, 0%, 50%)', '#808080'],
+    [{ c: '10.', m: '0', y: '0', k: '0' }, '#e6ffff'],
+    [{ c: Infinity, m: 0, y: 0, k: 100 }, '#000000'],
+  ] as const)('should parse CMYK input %j', (input, hex) => {
+    const color = new TinyColor(input);
+    expect(color.isValid).toBe(true);
+    expect(color.toHexString()).toBe(hex);
+  });
+  it.each([{ c: NaN }, { m: null }, { k: undefined }, { y: '0px', k: 100 }])(
+    'should reject invalid CMYK channels %j',
+    channels => {
+      expect(inputToRGB({ c: 0, m: 0, y: 0, k: 0, ...channels }).ok).toBe(false);
+    },
+  );
+  it('should compare percentage CMYK colors', () => {
+    const red = new TinyColor('cmyk(0%, 100%, 100%, 0%)');
+    expect(red.equals('red')).toBe(true);
+    expect(red.equals('cmyk(100%, 0%, 0%, 0%)')).toBe(false);
+  });
+  it('should validate and clamp direct CMYK conversions', () => {
+    expect(cmykToRgb('0%', '100%', '100%', '0%')).toEqual({ r: 255, g: 0, b: 0 });
+    expect(cmykToRgb('0', '0', '0', '90%')).toEqual({ r: 25.5, g: 25.5, b: 25.5 });
+    expect(cmykToRgb(-50, 150, 50, -10)).toEqual({ r: 255, g: 0, b: 127.5 });
+    expect(cmykToRgb('0px', 0, 0, 0).r).toBeNaN();
   });
   it('should parse invalid input', () => {
     let invalidColor = new TinyColor('not a color');
@@ -905,6 +939,20 @@ describe('TinyColor', () => {
   it('analogous', () => {
     const combination = new TinyColor('red').analogous();
     expect(colorsToHexString(combination)).toBe('ff0000,ff0066,ff0033,ff0000,ff3300,ff6600');
+  });
+
+  it.each([
+    ['monochromatic', 6],
+    ['splitcomplement', 3],
+    ['triad', 3],
+    ['tetrad', 4],
+    ['polyad', 5],
+  ] as const)('%s preserves the source alpha in every color', (method, count) => {
+    for (const alpha of [0, 0.125]) {
+      const color = new TinyColor('red').setAlpha(alpha);
+      const palette = method === 'polyad' ? color.polyad(count) : color[method]();
+      expect(palette.map(c => c.getAlpha())).toEqual(Array<number>(count).fill(alpha));
+    }
   });
 
   it('monochromatic', () => {

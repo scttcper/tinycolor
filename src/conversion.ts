@@ -1,5 +1,5 @@
 import { HSL, HSV, Numberify, OKLCH, RGB } from './interfaces.js';
-import { bound01, pad2, removeNoise } from './util.js';
+import { bound01, clamp01, isValidCSSUnit, pad2, removeNoise } from './util.js';
 
 // `rgbToHsl`, `rgbToHsv`, `hslToRgb`, `hsvToRgb` modified from:
 // <https://gist.github.com/mjackson/5311256>
@@ -279,15 +279,27 @@ export function rgbaToArgbHex(r: number, g: number, b: number, a: number): strin
   return aHex + rHex + gHex + bHex;
 }
 
+function cmykChannel(n: number | string): number {
+  if (typeof n === 'number') {
+    return clamp01(n / 100);
+  }
+  return isValidCSSUnit(n) ? clamp01(parseFloat(n) / 100) : NaN;
+}
+
 /**
- * Converts CMYK to RBG
- * Assumes c, m, y, k are in the set [0, 100]
+ * Converts CMYK to RGB
+ * Each channel is a number or percentage clamped to the range 0–100.
  */
-export function cmykToRgb(c: number, m: number, y: number, k: number) {
-  const cConv = c / 100;
-  const mConv = m / 100;
-  const yConv = y / 100;
-  const kConv = k / 100;
+export function cmykToRgb(
+  c: number | string,
+  m: number | string,
+  y: number | string,
+  k: number | string,
+): Numberify<RGB> {
+  const cConv = cmykChannel(c);
+  const mConv = cmykChannel(m);
+  const yConv = cmykChannel(y);
+  const kConv = cmykChannel(k);
 
   const r = 255 * (1 - cConv) * (1 - kConv);
   const g = 255 * (1 - mConv) * (1 - kConv);

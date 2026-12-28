@@ -119,11 +119,14 @@ color.toHexString(); // "#00c300"
 
 ### CMYK
 
+Each channel accepts a number or percentage and is clamped to 0–100. For example, `1` and `1%` both mean one percent.
+
 ```ts
 new TinyColor('cmyk(0, 25, 20, 0)');
 new TinyColor('cmyk(0, 100, 100, 0)');
-new TinyColor('cmyk 100 0 100 0)');
-new TinyColor({c: 0, m: 25, y: 25, k: 0});
+new TinyColor('cmyk 100 0 100 0');
+new TinyColor('cmyk(0%, 100%, 100%, 0%)');
+new TinyColor({ c: 0, m: '25%', y: '25%', k: 0 });
 ```
 
 ### Named
@@ -567,7 +570,7 @@ color1.mix(color2).toHexString(); // #808080
 
 ### Color Combinations
 
-Combination functions return an array of TinyColor objects unless otherwise noted.
+Combination functions return an array of TinyColor objects unless otherwise noted. Each color keeps the source color's alpha.
 
 ### analogous
 

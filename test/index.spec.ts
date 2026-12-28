@@ -941,6 +941,20 @@ describe('TinyColor', () => {
     expect(colorsToHexString(combination)).toBe('ff0000,ff0066,ff0033,ff0000,ff3300,ff6600');
   });
 
+  it.each([
+    ['monochromatic', 6],
+    ['splitcomplement', 3],
+    ['triad', 3],
+    ['tetrad', 4],
+    ['polyad', 5],
+  ] as const)('%s preserves the source alpha in every color', (method, count) => {
+    for (const alpha of [0, 0.125]) {
+      const color = new TinyColor('red').setAlpha(alpha);
+      const palette = method === 'polyad' ? color.polyad(count) : color[method]();
+      expect(palette.map(c => c.getAlpha())).toEqual(Array<number>(count).fill(alpha));
+    }
+  });
+
   it('monochromatic', () => {
     const combination = new TinyColor('red').monochromatic();
     expect(colorsToHexString(combination)).toBe('ff0000,2b0000,550000,800000,aa0000,d50000');

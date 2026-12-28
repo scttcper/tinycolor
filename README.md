@@ -570,7 +570,7 @@ color1.mix(color2).toHexString(); // #808080
 
 ### Color Combinations
 
-Combination functions return an array of TinyColor objects unless otherwise noted.
+Combination functions return an array of TinyColor objects unless otherwise noted. Each color keeps the source color's alpha.
 
 ### analogous
 

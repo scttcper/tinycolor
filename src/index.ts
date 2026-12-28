@@ -641,14 +641,13 @@ export class TinyColor {
     }
 
     const hsv = this.toHsv();
-    const { h } = hsv;
-    const { s } = hsv;
+    const { h, s, a } = hsv;
     let { v } = hsv;
     const res: TinyColor[] = [];
     const modification = 1 / results;
 
     while (results--) {
-      res.push(new TinyColor({ h, s, v }));
+      res.push(new TinyColor({ h, s, v, a }));
       v = (v + modification) % 1;
     }
 
@@ -656,12 +655,11 @@ export class TinyColor {
   }
 
   splitcomplement(): TinyColor[] {
-    const hsl = this.toHsl();
-    const { h } = hsl;
+    const { h, s, l, a } = this.toHsl();
     return [
       this,
-      new TinyColor({ h: (h + 72) % 360, s: hsl.s, l: hsl.l }),
-      new TinyColor({ h: (h + 216) % 360, s: hsl.s, l: hsl.l }),
+      new TinyColor({ h: (h + 72) % 360, s, l, a }),
+      new TinyColor({ h: (h + 216) % 360, s, l, a }),
     ];
   }
 
@@ -700,13 +698,12 @@ export class TinyColor {
    * monad, dyad, triad, tetrad, pentad, hexad, heptad, octad, etc...
    */
   polyad(n: number): TinyColor[] {
-    const hsl = this.toHsl();
-    const { h } = hsl;
+    const { h, s, l, a } = this.toHsl();
 
     const result: TinyColor[] = [this];
     const increment = 360 / n;
     for (let i = 1; i < n; i++) {
-      result.push(new TinyColor({ h: (h + i * increment) % 360, s: hsl.s, l: hsl.l }));
+      result.push(new TinyColor({ h: (h + i * increment) % 360, s, l, a }));
     }
 
     return result;

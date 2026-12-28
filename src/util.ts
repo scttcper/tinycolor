@@ -2,41 +2,27 @@
  * Take input from [0, n] and return it as [0, 1]
  * @hidden
  */
-export function bound01(n: any, max: number): number {
+export function bound01(n: number | string, max: number): number {
   if (isOnePointZero(n)) {
-    n = '100%';
-  }
-
-  const isPercent = isPercentage(n);
-  const value = typeof n === 'number' ? n : parseFloat(n);
-  n = max === 360 ? value : Math.min(max, Math.max(0, value));
-
-  // Automatically convert percentage into number
-  if (isPercent) {
-    n = Math.trunc(n * max) / 100;
-  }
-
-  // Handle floating point rounding errors
-  if (Math.abs(n - max) < 0.000001) {
     return 1;
   }
 
-  // Convert into [0, 1] range if it isn't already
-  if (max === 360) {
-    // If n is a hue given in degrees,
-    // wrap around out-of-range values into [0, 360] range
-    // then convert into [0, 1].
-    if (!Number.isFinite(n)) {
-      return 0;
-    }
-    n = (n < 0 ? (n % max) + max : n % max) / max;
-  } else {
-    // If n not a hue given in degrees
-    // Convert into [0, 1] range if it isn't already.
-    n = (n % max) / max;
+  const value = typeof n === 'number' ? n : parseFloat(n);
+  const scaled = isPercentage(n) ? (value / 100) * max : value;
+  if (Math.abs(scaled - max) < 0.000001) {
+    return 1;
   }
 
-  return n;
+  if (max !== 360) {
+    return clamp01(scaled / max);
+  }
+
+  // Hue wraps instead of clamping.
+  if (!Number.isFinite(scaled)) {
+    return 0;
+  }
+
+  return (scaled < 0 ? (scaled % 360) + 360 : scaled % 360) / 360;
 }
 
 /**
@@ -116,4 +102,16 @@ export function removeNoise(n: number): number {
  */
 export function pad2(c: string): string {
   return c.length === 1 ? '0' + c : String(c);
+}
+
+// Accept leading and trailing decimal points, e.g. ".5" and "10.".
+export const CSS_NUMBER = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?';
+const CSS_UNIT = new RegExp(`^${CSS_NUMBER}%?$`, 'i');
+
+export function isValidCSSUnit(value: string | number): boolean {
+  if (typeof value === 'number') {
+    return !Number.isNaN(value);
+  }
+
+  return typeof value === 'string' && CSS_UNIT.test(value.trim());
 }

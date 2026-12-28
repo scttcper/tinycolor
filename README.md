@@ -721,25 +721,27 @@ isReadable("#ff0088", "#5c1a72", { level: "AA", size: "large" }); // true
 
 #### mostReadable
 
-`mostReadable: function(TinyColor, [TinyColor, TinyColor ...], Object) -> Boolean`.
-Given a base color and a list of possible foreground or background colors for that base, returns the most readable color.
-If none of the colors in the list is readable, `mostReadable` will return the better of black or white if `includeFallbackColors:true`.
+`mostReadable(baseColor, colorList, options?)` returns the most readable color as a `TinyColor`, or `null` for an empty list.
+With `includeFallbackColors: true`, it picks the better of black or white if the list is empty or no candidate meets the requested contrast level.
+You can reuse the same options object across calls.
 
 ```ts
 import { mostReadable } from '@ctrl/tinycolor';
-mostReadable('#000', ['#f00', '#0f0', '#00f']).toHexString(); // "#00ff00"
-mostReadable('#123', ['#124', '#125'], { includeFallbackColors: false }).toHexString(); // "#112255"
-mostReadable('#123', ['#124', '#125'], { includeFallbackColors: true }).toHexString(); // "#ffffff"
+mostReadable('#000', ['#f00', '#0f0', '#00f'])?.toHexString(); // "#00ff00"
+mostReadable('#123', ['#124', '#125'], { includeFallbackColors: false })?.toHexString(); // "#112255"
+const options = { includeFallbackColors: true };
+mostReadable('#123', ['#124', '#125'], options)?.toHexString(); // "#ffffff"
+mostReadable('#fff', [], options)?.toHexString(); // "#000000"
 mostReadable('#ff0088', ['#2e0c3a'], {
-  includeFallbackColors: true,
+  ...options,
   level: 'AAA',
   size: 'large',
-}).toHexString(); // "#2e0c3a",
+})?.toHexString(); // "#2e0c3a"
 mostReadable('#ff0088', ['#2e0c3a'], {
-  includeFallbackColors: true,
+  ...options,
   level: 'AAA',
   size: 'small',
-}).toHexString(); // "#000000",
+})?.toHexString(); // "#000000"
 ```
 
 

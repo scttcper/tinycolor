@@ -66,14 +66,13 @@ export interface WCAG2FallbackParms extends WCAG2Parms {
  *
  * @param baseColor - the base color.
  * @param colorList - array of colors to pick the most readable one from.
- * @param args - and object with extra arguments
+ * @param args - Contrast and fallback options. Can be reused across calls.
  *
  * Example
  * ```ts
- * new TinyColor().mostReadable('#123', ['#124", "#125'], { includeFallbackColors: false }).toHexString(); // "#112255"
- * new TinyColor().mostReadable('#123', ['#124", "#125'],{ includeFallbackColors: true }).toHexString();  // "#ffffff"
- * new TinyColor().mostReadable('#a8015a', ["#faf3f3"], { includeFallbackColors:true, level: 'AAA', size: 'large' }).toHexString(); // "#faf3f3"
- * new TinyColor().mostReadable('#a8015a', ["#faf3f3"], { includeFallbackColors:true, level: 'AAA', size: 'small' }).toHexString(); // "#ffffff"
+ * const options = { includeFallbackColors: true };
+ * mostReadable('#123', ['#124', '#125'], options)?.toHexString(); // "#ffffff"
+ * mostReadable('#fff', [], options)?.toHexString(); // "#000000"
  * ```
  */
 export function mostReadable(
@@ -103,6 +102,5 @@ export function mostReadable(
     return bestColor;
   }
 
-  args.includeFallbackColors = false;
-  return mostReadable(base, ['#fff', '#000'], args);
+  return mostReadable(base, ['#fff', '#000']);
 }

@@ -809,6 +809,12 @@ describe('TinyColor', () => {
     expect(mostReadable('#ffffff', [first, second])).toBe(first);
   });
 
+  it('allows frozen options to be reused after mostReadable falls back', () => {
+    const options = Object.freeze({ includeFallbackColors: true });
+    expect(mostReadable('#000', ['#111', '#222'], options)?.toHexString()).toBe('#ffffff');
+    expect(mostReadable('#fff', [], options)?.toHexString()).toBe('#000000');
+  });
+
   it('should return null for an empty candidate list without fallback', () => {
     expect(mostReadable('#ffffff', [])).toBeNull();
     expect(mostReadable('#ffffff', [], { includeFallbackColors: false })).toBeNull();

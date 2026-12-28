@@ -60,4 +60,10 @@ describe('random', () => {
     const colors = random({ alpha: 0.4, seed: 13378008 });
     expect(colors.a).toBe(0.4);
   });
+  it('should honor a seed of 0 and a hue of 0', () => {
+    const colors = random({ seed: 0, count: 3 }).map(n => n.toHexString());
+    expect(new Set(colors).size).toBeGreaterThan(1);
+    expect(random({ hue: 0, seed: 1 }).toHsv().h).toBe(0);
+    expect(random({ hue: 360, seed: 1 }).toHsv().h).toBe(0);
+  });
 });

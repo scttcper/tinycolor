@@ -1,20 +1,36 @@
+import type { TinyColor } from '../../src/index.js';
 import tinycolor from '../../src/umd_api.js';
 
-// make tinycolor available in the console
-(window as any).tinycolor = tinycolor;
-(window as any).TinyColor = tinycolor.TinyColor;
-console.log('try "new TinyColor(\'blue\')" or "tinycolor.random()"');
+function requiredElement<T extends HTMLElement = HTMLElement>(
+  selector: string,
+  root: ParentNode = document,
+): T {
+  const element = root.querySelector<T>(selector);
+  if (!element) {
+    throw new Error(`Missing demo element: ${selector}`);
+  }
+  return element;
+}
 
-const input = document.querySelector<HTMLInputElement>('#color');
+const input = requiredElement<HTMLInputElement>('#color');
+const codeOutputEl = requiredElement('#code-output');
+const filtersEl = requiredElement('#filter-output');
+const colorBoxEl = requiredElement('#colorBox');
+const allColors = Object.keys(tinycolor.names);
 
-input.addEventListener('keyup', event => colorChange((event.target as HTMLInputElement).value));
+function setSwatch(selector: string, color: TinyColor | null) {
+  const swatch = requiredElement(selector, filtersEl);
+  swatch.style.backgroundColor = color?.toHexString() ?? '';
+}
 
-const codeOutputEl = document.querySelector<HTMLElement>('#code-output');
-const filtersEl = document.querySelector<HTMLElement>('#filter-output');
-const mostReadableEl = document.querySelector<HTMLElement>('#mostReadable');
-const colorBoxEl = document.querySelector<HTMLElement>('#colorBox');
+function setPalette(selector: string, colors: TinyColor[]) {
+  const palette = requiredElement(selector, filtersEl);
+  palette.innerHTML = colors
+    .map(color => `<div class="sample" style="background:${color.toHexString()}"></div>`)
+    .join('');
+}
 
-function colorChange(color) {
+function colorChange(color: string) {
   const tiny = new tinycolor.TinyColor(color);
 
   const output = [
@@ -31,45 +47,39 @@ function colorChange(color) {
   ].join('\n');
 
   codeOutputEl.textContent = output;
-  codeOutputEl.style['border-color'] = tiny.toHexString();
+  codeOutputEl.style.borderColor = tiny.toHexString();
 
   filtersEl.classList.toggle('invisible', !tiny.isValid);
+  setSwatch('.lighten', tiny.lighten(20));
+  setSwatch('.darken', tiny.darken(20));
+  setSwatch('.saturate', tiny.saturate(20));
+  setSwatch('.desaturate', tiny.desaturate(20));
+  setSwatch('.greyscale', tiny.greyscale());
+  setSwatch('.brighten', tiny.brighten(20));
+  setSwatch('#mostReadable', tinycolor.mostReadable(tiny, allColors));
 
-  const lighten = new tinycolor.TinyColor(color).lighten(20).toHexString();
-  filtersEl.querySelector<HTMLElement>('.lighten').style['background-color'] = lighten;
-  const darken = new tinycolor.TinyColor(color).darken(20).toHexString();
-  filtersEl.querySelector<HTMLElement>('.darken').style['background-color'] = darken;
-  const saturate = new tinycolor.TinyColor(color).darken(20).toHexString();
-  filtersEl.querySelector<HTMLElement>('.saturate').style['background-color'] = saturate;
-  const desaturate = new tinycolor.TinyColor(color).desaturate(20).toHexString();
-  filtersEl.querySelector<HTMLElement>('.desaturate').style['background-color'] = desaturate;
-  const greyscale = new tinycolor.TinyColor(color).greyscale().toHexString();
-  filtersEl.querySelector<HTMLElement>('.greyscale').style['background-color'] = greyscale;
-  const brighten = new tinycolor.TinyColor(color).brighten(20).toHexString();
-  filtersEl.querySelector<HTMLElement>('.brighten').style['background-color'] = brighten;
-
-  const allColors = Object.keys(tinycolor.names);
-
-  const readable = tinycolor.mostReadable(color, allColors);
-  mostReadableEl.style['background-color'] = readable.toHexString();
-
-  const colorArrayToHTML = arr =>
-    arr.map(e => `<div class="sample" style="background:${e.toHexString()}"></div>`).join('');
-
-  filtersEl.querySelector('.triad').innerHTML = colorArrayToHTML(tiny.triad());
-  filtersEl.querySelector('.tetrad').innerHTML = colorArrayToHTML(tiny.tetrad());
-  filtersEl.querySelector('.mono').innerHTML = colorArrayToHTML(tiny.monochromatic());
-  filtersEl.querySelector('.analogous').innerHTML = colorArrayToHTML(tiny.analogous());
-  filtersEl.querySelector('.sc').innerHTML = colorArrayToHTML(tiny.splitcomplement());
+  setPalette('.triad', tiny.triad());
+  setPalette('.tetrad', tiny.tetrad());
+  setPalette('.mono', tiny.monochromatic());
+  setPalette('.analogous', tiny.analogous());
+  setPalette('.sc', tiny.splitcomplement());
 }
 
-(window as any).handleChange = function (color) {
-  input.value = color;
-  colorChange(color);
-};
+input.addEventListener('keyup', () => colorChange(input.value));
+
+// Expose the console API and the example links' click handler.
+Object.assign(window, {
+  tinycolor,
+  TinyColor: tinycolor.TinyColor,
+  handleChange(color: string) {
+    input.value = color;
+    colorChange(color);
+  },
+});
+console.log(`try "new TinyColor('blue')" or "tinycolor.random()"`);
 
 const starterColor = tinycolor.random({ luminosity: 'bright' }).toHexString();
 colorChange(starterColor);
 
 // Set that box next to the title to a random color
-colorBoxEl.style['background-color'] = starterColor;
+colorBoxEl.style.backgroundColor = starterColor;

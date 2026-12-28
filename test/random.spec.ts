@@ -60,10 +60,16 @@ describe('random', () => {
     const colors = random({ alpha: 0.4, seed: 13378008 });
     expect(colors.a).toBe(0.4);
   });
-  it('should honor a seed of 0 and a hue of 0', () => {
+  it('advances a zero seed for each color', () => {
     const colors = random({ seed: 0, count: 3 }).map(n => n.toHexString());
-    expect(new Set(colors).size).toBeGreaterThan(1);
-    expect(random({ hue: 0, seed: 1 }).toHsv().h).toBe(0);
-    expect(random({ hue: 360, seed: 1 }).toHsv().h).toBe(0);
+    expect(colors).toEqual(['#aee378', '#90e371', '#6de36b']);
+  });
+  it.each([0, 360])('honors hue %j', hue => {
+    expect(random({ hue, seed: 1 }).toHsv().h).toBe(0);
+  });
+  it.each(['0f0', '00ffff', '360', '360abc'])('preserves the hue of %s without a #', hue => {
+    expect(random({ hue, seed: 1 }).toHexString()).toBe(
+      random({ hue: `#${hue}`, seed: 1 }).toHexString(),
+    );
   });
 });

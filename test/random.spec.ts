@@ -64,6 +64,15 @@ describe('random', () => {
     const colors = random({ seed: 0, count: 3 }).map(n => n.toHexString());
     expect(colors).toEqual(['#aee378', '#90e371', '#6de36b']);
   });
+  it('does not change the options', () => {
+    const options = { count: 3, seed: 5, hue: 'red' };
+    const first = random(options);
+    expect(options).toEqual({ count: 3, seed: 5, hue: 'red' });
+    expect(random(options)).toEqual(first);
+  });
+  it('accepts frozen options', () => {
+    expect(random(Object.freeze({ count: 2, seed: 5 }))).toHaveLength(2);
+  });
   it.each([0, 360])('honors hue %j', hue => {
     expect(random({ hue, seed: 1 }).toHsv().h).toBe(0);
   });

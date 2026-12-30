@@ -935,6 +935,17 @@ describe('TinyColor', () => {
     expect(new TinyColor('rgba(0,0,255,1)').onBackground('rgba(0,0,0,0.5)').toRgbString()).toBe(
       'rgb(0, 0, 255)',
     );
+    const bothTransparent = new TinyColor('transparent').onBackground('transparent');
+    expect(bothTransparent.isValid).toBe(true);
+    expect(bothTransparent.toRgb()).toEqual({ r: 0, g: 0, b: 0, a: 0 });
+    expect(bothTransparent.toString()).toBe('rgba(0, 0, 0, 0)');
+    const zeroAlphaRgb = new TinyColor('rgba(255, 0, 0, 0)').onBackground('rgba(0, 0, 255, 0)');
+    expect(zeroAlphaRgb.isValid).toBe(true);
+    expect(zeroAlphaRgb.toRgb()).toEqual({ r: 0, g: 0, b: 0, a: 0 });
+    expect(zeroAlphaRgb.toString()).toBe('rgba(0, 0, 0, 0)');
+    expect(
+      new TinyColor('rgba(255, 0, 0, 0)').onBackground('rgba(0, 0, 255, 0.5)').toRgbString(),
+    ).toBe('rgba(0, 0, 255, 0.5)');
   });
   it('complement', () => {
     const complementDoesntModifyInstance = new TinyColor('red');

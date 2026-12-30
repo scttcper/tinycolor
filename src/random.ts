@@ -34,22 +34,19 @@ export function random(options: RandomOptions | RandomCountOptions = {}): TinyCo
   ) {
     const totalColors: number = (options as RandomCountOptions).count!;
     const colors: TinyColor[] = [];
-
-    (options as RandomCountOptions).count = undefined;
+    const colorOptions: RandomCountOptions = { ...options, count: null };
 
     while (totalColors > colors.length) {
       // Since we're generating multiple colors,
       // incremement the seed. Otherwise we'd just
       // generate the same color each time...
-      (options as RandomCountOptions).count = null;
-      if (options.seed !== undefined) {
-        options.seed += 1;
+      if (colorOptions.seed !== undefined) {
+        colorOptions.seed += 1;
       }
 
-      colors.push(random(options as RandomOptions));
+      colors.push(random(colorOptions as RandomOptions));
     }
 
-    (options as RandomCountOptions).count = totalColors;
     return colors;
   }
 

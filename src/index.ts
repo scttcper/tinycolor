@@ -671,6 +671,10 @@ export class TinyColor {
     const bg = new TinyColor(background).toRgb();
     const alpha = fg.a + bg.a * (1 - fg.a);
 
+    if (alpha === 0) {
+      return new TinyColor({ r: 0, g: 0, b: 0, a: 0 });
+    }
+
     return new TinyColor({
       r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / alpha,
       g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / alpha,

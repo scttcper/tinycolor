@@ -28,7 +28,7 @@ export function fromRatio(ratio: RatioInput, opts?: any): TinyColor {
 
 /** old random function */
 export function legacyRandom(): TinyColor {
-  return new TinyColor({
+  return fromRatio({
     r: Math.random(),
     g: Math.random(),
     b: Math.random(),

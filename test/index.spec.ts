@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   cmykToRgb,
@@ -983,6 +983,19 @@ describe('TinyColor', () => {
 
   it('legacy random', () => {
     expect(legacyRandom().isValid).toBeTruthy();
+  });
+
+  it('legacy random covers the whole channel range', () => {
+    const random = vi
+      .spyOn(Math, 'random')
+      .mockReturnValueOnce(0.25)
+      .mockReturnValueOnce(0.5)
+      .mockReturnValueOnce(0.75);
+    try {
+      expect(legacyRandom().toHexString()).toBe('#4080bf');
+    } finally {
+      random.mockRestore();
+    }
   });
 });
 
